@@ -1,0 +1,2 @@
+# dev-only tools (not needed on Streamlit Cloud)
+ruff>=0.4.0
