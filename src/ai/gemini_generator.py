@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from google import genai
+from google.genai import types
+
+from src.ai.base_client import CodeGeneratorClient
+
+
+class GeminiCodeGenerator(CodeGeneratorClient):
+    """Generates client-side HTML/CSS/JS from a sketch image using Gemini."""
+
+    def __init__(
+        self,
+        api_key: str,
+        model_name: str = "gemini-3.8-flash",  # Should come from app settings
+    ) -> None:
+        self._client = genai.Client(api_key=api_key)
+        self._model_name = model_name
+
+    def generate_from_sketch(
+        self,
+        image_bytes: bytes,
+        image_mime: str,
+        description: str,
+        system_prompt: str,
+    ) -> str:
+        image_part = types.Part.from_bytes(data=image_bytes, mime_type=image_mime)
+        text_part = description.strip() or "Generate a web app from this sketch."
+        config = (
+            types.GenerateContentConfig(system_instruction=system_prompt)
+            if system_prompt
+            else None
+        )
+
+        response = self._client.models.generate_content(
+            model=self._model_name,
+            contents=[image_part, text_part],
+            config=config,
+        )
+        return self._strip_markdown_fences(response.text or "")
+
+    @staticmethod
+    def _strip_markdown_fences(raw: str) -> str:
+        text = raw.strip()
+        if not text.startswith("```"):
+            return text
+        lines = text.splitlines()
+        end = -1 if lines[-1].strip() == "```" else len(lines)
+        return "\n".join(lines[1:end]).strip()
