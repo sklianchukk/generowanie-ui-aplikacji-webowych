@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 from src.ai.base_client import ChatAssistantClient, ChatMessage
+from src.ai.error_utils import redact_error
 
 
 class GeminiChatAssistant(ChatAssistantClient):
@@ -22,21 +23,28 @@ class GeminiChatAssistant(ChatAssistantClient):
         api_key: str,
         model_name: str = "gemini-3.5-flash-lite",  # Should come from app settings
     ) -> None:
+        self._api_key = api_key
         self._client = genai.Client(api_key=api_key)
         self._model_name = model_name
 
     def send_message(self, message: str, history: list[ChatMessage]) -> str:
-        chat = self._start_chat(history)
-        response = chat.send_message(message)
-        return response.text or ""
+        try:
+            chat = self._start_chat(history)
+            response = chat.send_message(message)
+            return response.text or ""
+        except Exception as exc:
+            raise RuntimeError(redact_error(exc, self._api_key)) from None
 
     def stream_message(
         self, message: str, history: list[ChatMessage]
     ) -> Iterator[str]:
-        chat = self._start_chat(history)
-        for chunk in chat.send_message_stream(message):
-            if chunk.text:
-                yield chunk.text
+        try:
+            chat = self._start_chat(history)
+            for chunk in chat.send_message_stream(message):
+                if chunk.text:
+                    yield chunk.text
+        except Exception as exc:
+            raise RuntimeError(redact_error(exc, self._api_key)) from None
 
     def _start_chat(self, history: list[ChatMessage]):
         sdk_history = [

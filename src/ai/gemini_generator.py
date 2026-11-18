@@ -4,6 +4,7 @@ from google import genai
 from google.genai import types
 
 from src.ai.base_client import CodeGeneratorClient
+from src.ai.error_utils import redact_error
 
 
 class GeminiCodeGenerator(CodeGeneratorClient):
@@ -14,6 +15,7 @@ class GeminiCodeGenerator(CodeGeneratorClient):
         api_key: str,
         model_name: str = "gemini-3.8-flash",  # Should come from app settings
     ) -> None:
+        self._api_key = api_key
         self._client = genai.Client(api_key=api_key)
         self._model_name = model_name
 
@@ -32,11 +34,15 @@ class GeminiCodeGenerator(CodeGeneratorClient):
             else None
         )
 
-        response = self._client.models.generate_content(
-            model=self._model_name,
-            contents=[image_part, text_part],
-            config=config,
-        )
+        try:
+            response = self._client.models.generate_content(
+                model=self._model_name,
+                contents=[image_part, text_part],
+                config=config,
+            )
+        except Exception as exc:
+            raise RuntimeError(redact_error(exc, self._api_key)) from None
+
         return self._strip_markdown_fences(response.text or "")
 
     @staticmethod
