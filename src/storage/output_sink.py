@@ -3,6 +3,10 @@ from __future__ import annotations
 import datetime
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
+import re
+
+_SAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]")
 
 
 @dataclass(frozen=True)
@@ -24,8 +28,16 @@ class OutputSink(ABC):
         """Persist generated HTML content and return a SinkEntry reference."""
 
     @staticmethod
-    def _make_filename(base: str | None, ext: str = "html") -> str:
-        if base:
-            return base if base.endswith(f".{ext}") else f"{base}.{ext}"
+    def sanitize_filename(base: str | None) -> str | None:
+        if not base:
+            return None
+        cleaned = _SAFE_CHARS.sub("_", Path(base).name).lstrip(".")
+        return cleaned or None
+
+    @classmethod
+    def _make_filename(cls, base: str | None, ext: str = "html") -> str:
+        safe = cls.sanitize_filename(base)
+        if safe:
+            return safe if safe.endswith(f".{ext}") else f"{safe}.{ext}"
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         return f"generated_{ts}.{ext}"
