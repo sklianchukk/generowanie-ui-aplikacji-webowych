@@ -14,10 +14,13 @@ class GeminiCodeGenerator(CodeGeneratorClient):
         self,
         api_key: str,
         model_name: str = "gemini-3.8-flash",  # Should come from app settings
+        base_system_prompt: str = "",
     ) -> None:
         self._api_key = api_key
         self._client = genai.Client(api_key=api_key)
         self._model_name = model_name
+        # Kept strictly server-side so st.secrets system prompts never reach the UI.
+        self._base_system_prompt = base_system_prompt
 
     def generate_from_sketch(
         self,
@@ -28,9 +31,12 @@ class GeminiCodeGenerator(CodeGeneratorClient):
     ) -> str:
         image_part = types.Part.from_bytes(data=image_bytes, mime_type=image_mime)
         text_part = description.strip() or "Generate a web app from this sketch."
+        instruction = "\n\n".join(
+            p.strip() for p in (self._base_system_prompt, system_prompt) if p and p.strip()
+        )
         config = (
-            types.GenerateContentConfig(system_instruction=system_prompt)
-            if system_prompt
+            types.GenerateContentConfig(system_instruction=instruction)
+            if instruction
             else None
         )
 
