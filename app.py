@@ -7,7 +7,8 @@ from src.ai.client_registry import ClientRegistry
 from src.ai.gemini_chat import GeminiChatAssistant
 from src.ai.gemini_generator import GeminiSingleHtmlGenerator
 from src.config.settings import SettingsLoader
-from src.state.session_store import SessionStateStore
+from src.state.browser_store import BrowserStorageStore
+from src.state.session_store import SessionStateStore  # noqa: F401
 from src.state.state_store import StateStore
 from src.storage.file_sink import FileSink  # noqa: F401
 from src.storage.github_sink import GitHubSink
@@ -20,7 +21,8 @@ from src.ui.sketch_panel import SketchPanel
 
 
 def _build_state_store() -> StateStore:
-    return SessionStateStore()
+    # Swap to SessionStateStore() for local testing without persistence.
+    return BrowserStorageStore()
 
 
 def main() -> None:

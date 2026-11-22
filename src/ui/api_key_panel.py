@@ -37,6 +37,12 @@ class ApiKeyPanel:
                 if self._on_clear is not None:
                     self._on_clear()
                 st.rerun()
+
+            if st.button("Clear all saved data", use_container_width=True):
+                self._store.clear()
+                if self._on_clear is not None:
+                    self._on_clear()
+                st.rerun()
             return
 
         st.info(
