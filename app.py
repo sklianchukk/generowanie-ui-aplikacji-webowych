@@ -2,12 +2,19 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.ai.base_client import CodeGeneratorClient
 from src.ai.client_registry import ClientRegistry
+from src.ai.gemini_generator import GeminiSingleHtmlGenerator
 from src.config.settings import SettingsLoader
 from src.state.session_store import SessionStateStore
 from src.state.state_store import StateStore
+from src.storage.file_sink import FileSink  # noqa: F401
+from src.storage.github_sink import GitHubSink
+from src.storage.output_writer import OutputWriter
 from src.ui.api_key_panel import ApiKeyPanel
+from src.ui.code_panel import CodePanel
 from src.ui.layout import AppLayout
+from src.ui.sketch_panel import SketchPanel
 
 
 def _build_state_store() -> StateStore:
@@ -22,7 +29,7 @@ def main() -> None:
     client_registry = ClientRegistry()
 
     try:
-        _ = SettingsLoader().load()
+        settings = SettingsLoader().load()
         api_key = ApiKeyPanel(store=store, on_clear=client_registry.invalidate).render()
 
         if not api_key:
@@ -33,7 +40,24 @@ def main() -> None:
             )
             st.stop()
 
-        AppLayout().render()
+        generator: CodeGeneratorClient = client_registry.get_or_create(
+            slot="generator",
+            api_key=api_key,
+            model_name=settings.generator_model,
+            factory=lambda: GeminiSingleHtmlGenerator(
+                api_key=api_key,
+                model_name=settings.generator_model,
+                base_system_prompt=settings.system_prompt,
+            ),
+        )
+        # Swap or add FileSink(settings.outputs_dir) here for local folder testing.
+        publish_writer = OutputWriter(sinks=[GitHubSink()])
+
+        AppLayout(
+            generator=generator,
+            sketch_panel=SketchPanel(),
+            code_panel=CodePanel(publish_writer=publish_writer, store=store),
+        ).render()
     finally:
         store.flush()
 
