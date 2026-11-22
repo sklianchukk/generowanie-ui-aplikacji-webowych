@@ -25,7 +25,7 @@ class OutputSink(ABC):
 
     @abstractmethod
     def write(self, content: str, filename: str | None = None) -> SinkEntry:
-        """Persist generated HTML content and return a SinkEntry reference."""
+        """Persist generated HTML content (or a multi-file JSON bundle later)."""
 
     @staticmethod
     def sanitize_filename(base: str | None) -> str | None:

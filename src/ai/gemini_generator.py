@@ -6,9 +6,9 @@ from google.genai import types
 from src.ai.base_client import CodeGeneratorClient
 from src.ai.error_utils import redact_error
 
-
-class GeminiCodeGenerator(CodeGeneratorClient):
-    """Generates client-side HTML/CSS/JS from a sketch image using Gemini."""
+# Later this can be swapped for a multi-file generator.
+class GeminiSingleHtmlGenerator(CodeGeneratorClient):
+    """Generates a single self-contained HTML/CSS/JS file from a sketch (PoC)."""
 
     def __init__(
         self,
