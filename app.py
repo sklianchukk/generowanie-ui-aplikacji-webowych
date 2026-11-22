@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.ai.base_client import CodeGeneratorClient
+from src.ai.base_client import ChatAssistantClient, CodeGeneratorClient
 from src.ai.client_registry import ClientRegistry
+from src.ai.gemini_chat import GeminiChatAssistant
 from src.ai.gemini_generator import GeminiSingleHtmlGenerator
 from src.config.settings import SettingsLoader
 from src.state.session_store import SessionStateStore
@@ -12,6 +13,7 @@ from src.storage.file_sink import FileSink  # noqa: F401
 from src.storage.github_sink import GitHubSink
 from src.storage.output_writer import OutputWriter
 from src.ui.api_key_panel import ApiKeyPanel
+from src.ui.chat_panel import ChatPanel
 from src.ui.code_panel import CodePanel
 from src.ui.layout import AppLayout
 from src.ui.sketch_panel import SketchPanel
@@ -50,6 +52,15 @@ def main() -> None:
                 base_system_prompt=settings.system_prompt,
             ),
         )
+        assistant: ChatAssistantClient = client_registry.get_or_create(
+            slot="assistant",
+            api_key=api_key,
+            model_name=settings.chat_model,
+            factory=lambda: GeminiChatAssistant(
+                api_key=api_key,
+                model_name=settings.chat_model,
+            ),
+        )
         # Swap or add FileSink(settings.outputs_dir) here for local folder testing.
         publish_writer = OutputWriter(sinks=[GitHubSink()])
 
@@ -57,6 +68,7 @@ def main() -> None:
             generator=generator,
             sketch_panel=SketchPanel(),
             code_panel=CodePanel(publish_writer=publish_writer, store=store),
+            chat_panel=ChatPanel(assistant=assistant, store=store),
         ).render()
     finally:
         store.flush()

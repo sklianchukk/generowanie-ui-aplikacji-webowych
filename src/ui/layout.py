@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 
 from src.ai.base_client import CodeGeneratorClient
+from src.ui.chat_panel import ChatPanel
 from src.ui.code_panel import CodePanel
 from src.ui.sketch_panel import SketchPanel
 
@@ -15,10 +16,12 @@ class AppLayout:
         generator: CodeGeneratorClient,
         sketch_panel: SketchPanel,
         code_panel: CodePanel,
+        chat_panel: ChatPanel,
     ) -> None:
         self._generator = generator
         self._sketch_panel = sketch_panel
         self._code_panel = code_panel
+        self._chat_panel = chat_panel
 
     def render(self) -> None:
         st.title("Sketch to Web App Generator")
@@ -56,3 +59,6 @@ class AppLayout:
                         st.error(f"Generation failed: {exc}")
 
             self._code_panel.render()
+
+        st.divider()
+        self._chat_panel.render()
