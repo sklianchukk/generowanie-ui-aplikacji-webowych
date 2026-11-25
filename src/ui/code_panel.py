@@ -1,14 +1,38 @@
 from __future__ import annotations
 
+import hashlib
+
 import streamlit as st
 
 from src.state.state_store import StateStore
 from src.storage.output_sink import OutputSink
 from src.storage.output_writer import OutputWriter
 
+_PREVIEW_JS = """
+export default function(component) {
+    const { data, parentElement } = component;
+    if (!data) return;
+
+    let frame = parentElement.querySelector("iframe");
+    if (!frame) {
+        frame = document.createElement("iframe");
+        // Omit allow-same-origin so previewed AI output stays in an opaque origin.
+        frame.setAttribute("sandbox", "allow-scripts allow-forms");
+        frame.style.cssText = "width:100%;height:" + (data.height || 600) + "px;border:1px solid rgba(128,128,128,0.25);border-radius:6px;background:#fff;";
+        parentElement.appendChild(frame);
+    }
+    if (frame.getAttribute("data-digest") !== data.digest) {
+        frame.setAttribute("data-digest", data.digest);
+        frame.srcdoc = data.html || "";
+    }
+}
+"""
+
+_sandboxed_preview = st.components.v2.component("sandboxed_html_preview", js=_PREVIEW_JS)
+
 
 class CodePanel:
-    """Displays generated HTML, download, and publish controls."""
+    """Displays generated HTML, sandboxed live preview, download, and publish controls."""
 
     _STORE_KEY = "generated_html"
 
@@ -20,7 +44,7 @@ class CodePanel:
         self._store.set(self._STORE_KEY, html)
 
     def render(self) -> None:
-        st.subheader("Generated Code")
+        st.subheader("Generated Code & Preview")
 
         html: str = self._store.get(self._STORE_KEY, "")
         if not html:
@@ -28,7 +52,17 @@ class CodePanel:
             return
 
         # PoC handles one self-contained HTML file; multi-file JSON output can add file tabs and a .zip download later.
-        st.code(html, language="html")
+        tab_code, tab_preview = st.tabs(["Source Code", "Live Preview"])
+        with tab_code:
+            st.code(html, language="html")
+        with tab_preview:
+            digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
+            _sandboxed_preview(
+                key="code_preview_frame",
+                data={"html": html, "digest": digest, "height": 600},
+                height=610,
+            )
+
         st.divider()
         self._render_actions(html)
 
