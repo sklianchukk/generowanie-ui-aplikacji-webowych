@@ -7,6 +7,8 @@ from typing import Any
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
+from src.config.prompts import DEFAULT_GENERATOR_SYSTEM_PROMPT
+
 
 @dataclass(frozen=True)
 class AppSettings:
@@ -26,7 +28,7 @@ class SettingsLoader:
         "GENERATOR_MODEL": "gemini-3.8-flash",
         "CHAT_MODEL": "gemini-3.5-flash-lite",
         "OUTPUTS_DIR": "outputs",
-        "SYSTEM_PROMPT": "",
+        "SYSTEM_PROMPT": DEFAULT_GENERATOR_SYSTEM_PROMPT,
     }
 
     def __init__(self, source: Mapping[str, Any] | None = None) -> None:
