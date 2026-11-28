@@ -61,6 +61,7 @@ def main() -> None:
             factory=lambda: GeminiChatAssistant(
                 api_key=api_key,
                 model_name=settings.chat_model,
+                system_prompt=settings.chat_system_prompt,
             ),
         )
         # Swap or add FileSink(settings.outputs_dir) here for local folder testing.

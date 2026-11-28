@@ -7,7 +7,10 @@ from typing import Any
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from src.config.prompts import DEFAULT_GENERATOR_SYSTEM_PROMPT
+from src.config.prompts import (
+    DEFAULT_CHAT_SYSTEM_PROMPT,
+    DEFAULT_GENERATOR_SYSTEM_PROMPT,
+)
 
 
 @dataclass(frozen=True)
@@ -18,6 +21,7 @@ class AppSettings:
     chat_model: str
     outputs_dir: str
     system_prompt: str
+    chat_system_prompt: str
 
 
 class SettingsLoader:
@@ -29,6 +33,7 @@ class SettingsLoader:
         "CHAT_MODEL": "gemini-3.5-flash-lite",
         "OUTPUTS_DIR": "outputs",
         "SYSTEM_PROMPT": DEFAULT_GENERATOR_SYSTEM_PROMPT,
+        "CHAT_SYSTEM_PROMPT": DEFAULT_CHAT_SYSTEM_PROMPT,
     }
 
     def __init__(self, source: Mapping[str, Any] | None = None) -> None:
@@ -40,6 +45,7 @@ class SettingsLoader:
             chat_model=self._read("CHAT_MODEL"),
             outputs_dir=self._read("OUTPUTS_DIR"),
             system_prompt=self._read("SYSTEM_PROMPT"),
+            chat_system_prompt=self._read("CHAT_SYSTEM_PROMPT"),
         )
 
     def _read(self, key: str) -> str:

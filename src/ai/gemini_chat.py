@@ -22,10 +22,12 @@ class GeminiChatAssistant(ChatAssistantClient):
         self,
         api_key: str,
         model_name: str = "gemini-3.5-flash-lite",  # Should come from app settings
+        system_prompt: str = "",
     ) -> None:
         self._api_key = api_key
         self._client = genai.Client(api_key=api_key)
         self._model_name = model_name
+        self._system_prompt = system_prompt.strip()
 
     def send_message(self, message: str, history: list[ChatMessage]) -> str:
         try:
@@ -54,7 +56,13 @@ class GeminiChatAssistant(ChatAssistantClient):
             )
             for msg in history
         ]
+        config = (
+            types.GenerateContentConfig(system_instruction=self._system_prompt)
+            if self._system_prompt
+            else None
+        )
         return self._client.chats.create(
             model=self._model_name,
             history=sdk_history or None,
+            config=config,
         )
