@@ -5,6 +5,8 @@ base = "light"
 address = "localhost"
 port = 8501
 headless = true
+# Keep in sync with MAX_FILE_SIZE_BYTES in src/ai/image_preparation.py
+maxUploadSize = 10
 
 [browser]
 serverAddress = "localhost"
