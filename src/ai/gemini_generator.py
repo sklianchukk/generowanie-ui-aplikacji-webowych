@@ -5,6 +5,8 @@ from google.genai import types
 
 from src.ai.base_client import CodeGeneratorClient
 from src.ai.error_utils import redact_error
+from src.ai.html_extraction import extract_html
+
 
 # Later this can be swapped for a multi-file generator.
 class GeminiSingleHtmlGenerator(CodeGeneratorClient):
@@ -49,13 +51,4 @@ class GeminiSingleHtmlGenerator(CodeGeneratorClient):
         except Exception as exc:
             raise RuntimeError(redact_error(exc, self._api_key)) from None
 
-        return self._strip_markdown_fences(response.text or "")
-
-    @staticmethod
-    def _strip_markdown_fences(raw: str) -> str:
-        text = raw.strip()
-        if not text.startswith("```"):
-            return text
-        lines = text.splitlines()
-        end = -1 if lines[-1].strip() == "```" else len(lines)
-        return "\n".join(lines[1:end]).strip()
+        return extract_html(response.text or "")
